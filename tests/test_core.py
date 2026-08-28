@@ -3107,6 +3107,34 @@ def test_phase_vocoder_variable_rate(rng):
     assert np.allclose(np.abs(D[:, :-2]), np.abs(D_stretch[:, :: int(1 / rate)]))
 
 
+@pytest.mark.parametrize("rate", [0.5, 1, 3])
+@pytest.mark.parametrize("dtype", [np.complex64, np.complex128])
+def test_phase_vocoder_single_frame(rate, dtype, rng):
+    # A one-frame input gives interpolation no interval to work on,
+    # so every output frame should carry that frame's magnitude
+    D = rng.standard_normal(size=(257, 1)) + 1j * rng.standard_normal(size=(257, 1))
+    D = D.astype(dtype)
+
+    D_stretch = librosa.phase_vocoder(D, rate=rate)
+
+    assert D_stretch.shape == (D.shape[0], int(np.ceil(D.shape[1] / rate)))
+    assert D_stretch.dtype == dtype
+    assert np.all(np.isfinite(D_stretch))
+    assert np.allclose(np.abs(D_stretch), np.abs(D))
+
+
+def test_phase_vocoder_single_frame_t_out(rng):
+    # Fractional t_out on a one-frame input resolves to that frame
+    D = rng.standard_normal(size=(257, 1)) + 1j * rng.standard_normal(size=(257, 1))
+
+    t_out = np.array([0.0, 0.5, 0.75])
+    D_stretch = librosa.phase_vocoder(D, t_out=t_out)
+
+    assert D_stretch.shape == (D.shape[0], len(t_out))
+    assert np.all(np.isfinite(D_stretch))
+    assert np.allclose(np.abs(D_stretch), np.abs(D))
+
+
 @pytest.mark.xfail(raises=librosa.ParameterError)
 def test_phase_vocoder_bad_inputs():
     D = np.zeros((257, 12), dtype=np.complex64)

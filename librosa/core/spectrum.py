@@ -1502,19 +1502,25 @@ def phase_vocoder(
     np.cumsum(phase, axis=-1, out=phase)
 
     # Interpolate magnitudes
-    import scipy.interpolate
+    if n_frames == 1:
+        # A single input frame leaves no interval to interpolate over,
+        # so every output frame takes that frame's magnitude
+        mag = np.abs(D)[..., i0]
+    else:
+        import scipy.interpolate
 
-    mag_interp = scipy.interpolate.interp1d(
-        np.arange(n_frames),
-        np.abs(D),
-        kind=kind,
-        axis=-1,
-        fill_value="extrapolate",
-        assume_sorted=True,
-        copy=False,
-    )
+        mag_interp = scipy.interpolate.interp1d(
+            np.arange(n_frames),
+            np.abs(D),
+            kind=kind,
+            axis=-1,
+            fill_value="extrapolate",
+            assume_sorted=True,
+            copy=False,
+        )
+        mag = mag_interp(t_out)
 
-    D_stretched: np.ndarray = util.phasor(phase, mag=mag_interp(t_out))
+    D_stretched: np.ndarray = util.phasor(phase, mag=mag)
     return D_stretched
 
 

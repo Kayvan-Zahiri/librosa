@@ -59,6 +59,29 @@ def test_time_stretch(ysr, rate, ctx, n_fft):
         assert np.allclose(orig_duration, rate * new_duration, rtol=1e-2, atol=1e-3)
 
 
+@pytest.mark.parametrize("rate", [0.5, 2.0])
+def test_time_stretch_short(rate):
+    # Signals too short to fill a second STFT frame still have to
+    # come back as finite audio
+    y = librosa.tone(440.0, sr=22050, length=300)
+
+    ys = librosa.effects.time_stretch(y, rate=rate)
+
+    assert np.all(np.isfinite(ys))
+    assert np.any(ys != 0)
+
+
+def test_pitch_shift_short():
+    # pitch_shift routes through time_stretch, so a short input used to
+    # trip librosa's own non-finite check
+    y = librosa.tone(440.0, sr=22050, length=300)
+
+    ys = librosa.effects.pitch_shift(y, sr=22050, n_steps=4)
+
+    assert ys.shape == y.shape
+    assert np.all(np.isfinite(ys))
+
+
 def test_time_stretch_multi(y_multi):
     y, sr = y_multi
 
